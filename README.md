@@ -59,7 +59,8 @@ dotnet build
 - `-n, --namespace`: Specifies the flatdata namespace. In `--split` mode acts as a root prefix prepended to each IL namespace
 - `-sp, --split`: Split output into one `.fbs` file per IL namespace, written flat into the output directory
 - `-eo, --enum-out`: How to handle enums: `Inline` (default), `Separate` (single `enums.fbs` at root), `Omit` (skip enums)
-- `-s, --force-snake-case`: Force snake case conversion
+- `-s, --select`: Select specific tables to dump (comma-separated or repeated), automatically including referenced table and enum dependencies
+- `-sc, --force-snake-case`: Force snake case conversion
 - `-nl, --namespace-to-look-for`: Specifies the namespace to look for
 - `-f, --force`: Force processing using Add methods when no Create method exists
 - `-st, --shorten-types`: Force short type names instead of namespace-qualified type names

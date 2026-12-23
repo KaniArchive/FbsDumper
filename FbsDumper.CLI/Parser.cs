@@ -8,8 +8,8 @@ namespace FbsDumper.CLI;
 public static class Parser
 {
     public static void Execute(string dummyDll, string gameAssembly, string? namespaceToLookFor, string outputFile,
-        string nameSpace, bool split, EnumOut enumOut, bool forceSnakeCase, bool force, bool shortenTypes, bool skipDuplicates,
-        bool verbose, bool suppressWarnings)
+        string nameSpace, bool split, EnumOut enumOut, string[]? select, bool forceSnakeCase, bool force,
+        bool shortenTypes, bool skipDuplicates, bool verbose, bool suppressWarnings)
     {
         if (verbose) Log.EnableDebugLogging();
         Log.SuppressWarnings = suppressWarnings;
@@ -30,7 +30,8 @@ public static class Parser
             shortenTypes,
             skipDuplicates,
             verbose,
-            suppressWarnings);
+            suppressWarnings,
+            select);
 
         context.NoAsmProcessing = ValidatePaths(context);
 
