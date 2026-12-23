@@ -99,13 +99,45 @@ public static class SchemaBuilder
 
         Log.Success($"Found {typeDefs.Count} total");
 
+        var selective = context.SelectedTables.Count > 0;
+        var byFullName = selective
+            ? typeDefs
+                .AsValueEnumerable()
+                .DistinctBy(t => t.FullName, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(t => t.FullName, StringComparer.OrdinalIgnoreCase)
+            : null;
+        var byName = selective
+            ? typeDefs
+                .AsValueEnumerable()
+                .GroupBy(t => t.Name.String ?? string.Empty, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => g.AsValueEnumerable().ToList(), StringComparer.OrdinalIgnoreCase)
+            : null;
+
+        var initial = selective
+            ? ResolveSelected(context.SelectedTables, byFullName!, byName!, asm)
+            : typeDefs;
+
+        var queue = new Queue<TypeDef>(initial);
+        var seen = new HashSet<TypeDef>(initial);
         FlatSchema schema = new();
 
-        foreach (var typeDef in typeDefs)
+        while (queue.Count > 0)
         {
+            var typeDef = queue.Dequeue();
             Log.GlobalSuccess.LogDisassembled(typeDef.Name);
+
             var table = TypeHelper.TypeToTable(context, typeParser, typeDef);
             schema.FlatTables.Add(table);
+
+            if (!selective) continue;
+
+            foreach (var field in table.Fields.AsValueEnumerable().Where(f => !f.Type.IsEnum))
+            {
+                var dep = byFullName!.GetValueOrDefault(field.Type.FullName)
+                          ?? (context.SkipDuplicates && byName!.TryGetValue(field.Type.Name, out var m) ? m[0] : null);
+                if (dep != null && seen.Add(dep))
+                    queue.Enqueue(dep);
+            }
         }
 
         Log.Info("Adding enums...");
@@ -121,5 +153,37 @@ public static class SchemaBuilder
 
         asm?.Dispose();
         return schema;
+    }
+
+    private static List<TypeDef> ResolveSelected(
+        IReadOnlyList<string> selectors,
+        Dictionary<string, TypeDef> byFullName,
+        Dictionary<string, List<TypeDef>> byName,
+        ModuleDef? asm)
+    {
+        var matched = new List<TypeDef>();
+
+        foreach (var selector in selectors)
+        {
+            if (byFullName.TryGetValue(selector, out var exact))
+                matched.Add(exact);
+            else if (byName.TryGetValue(selector, out var list))
+                matched.AddRange(list);
+            else
+                Log.Warning($"Selected table '{selector}' not found.");
+        }
+
+        if (matched.Count == 0)
+        {
+            Log.Error("None of the selected tables were found.");
+            asm?.Dispose();
+            Log.Shutdown();
+            Environment.Exit(1);
+        }
+
+        return matched
+            .AsValueEnumerable()
+            .Distinct()
+            .ToList();
     }
 }

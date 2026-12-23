@@ -1,6 +1,7 @@
 using dnlib.DotNet;
 using FbsDumper.Assembly;
 using FbsDumper.Instructions;
+using ZLinq;
 
 namespace FbsDumper.Context;
 
@@ -17,7 +18,8 @@ public sealed class ParserOptionsContext(
     bool mx,
     bool skipDuplicates,
     bool verbose,
-    bool suppressWarnings)
+    bool suppressWarnings,
+    IEnumerable<string>? selectedTables = null)
 {
     public string DummyDllPath { get; } = dummyDllPath;
     public string GameAssemblyPath { get; } = gameAssemblyPath;
@@ -32,6 +34,11 @@ public sealed class ParserOptionsContext(
     public bool SkipDuplicates { get; } = skipDuplicates;
     public bool Verbose { get; } = verbose;
     public bool SuppressWarnings { get; } = suppressWarnings;
+    public IReadOnlyList<string> SelectedTables { get; } = selectedTables?
+        .AsValueEnumerable()
+        .SelectMany(s => s.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .ToArray() ?? [];
 
     public FlatBuilder? FlatBufferBuilder { get; set; }
     public List<TypeDef> FlatEnumsToAdd { get; } = [];

@@ -14,7 +14,8 @@ public static class Args
     /// <param name="namespace">-n, Specifies the flatdata namespace</param>
     /// <param name="split">-sp, Split output into one .fbs file per IL namespace, organized in the output directory.</param>
     /// <param name="enumOut">-eo, How to handle enums: Inline (default), Separate (single enums.fbs), Omit (skip enums).</param>
-    /// <param name="forceSnakeCase">-s, Force snake case.</param>
+    /// <param name="select">-s, Select specific tables to dump (comma-separated or repeated).</param>
+    /// <param name="forceSnakeCase">-sc, Force snake case.</param>
     /// <param name="force">-f, Force processing using Add methods when no Create method exists.</param>
     /// <param name="mxMode">-mx, Enable built-in MX schema tweaks such as encrypted/no-create output annotations.</param>
     /// <param name="skipDuplicates">-sd, Disable namespace breaking. Keep only the first occurrence of duplicate short names.</param>
@@ -28,6 +29,7 @@ public static class Args
         string @namespace = "",
         bool split = false,
         EnumOut enumOut = EnumOut.Inline,
+        string[]? select = null,
         bool forceSnakeCase = false,
         bool force = false,
         bool mxMode = false,
@@ -35,6 +37,6 @@ public static class Args
         bool verbose = false,
         bool suppressWarnings = false) =>
         Parser.Execute(dummyDll, gameAssembly, namespaceToLookFor, outputFile, @namespace, split, enumOut,
-            forceSnakeCase, force, mxMode, skipDuplicates, verbose,
+            select, forceSnakeCase, force, mxMode, skipDuplicates, verbose,
             suppressWarnings);
 }
